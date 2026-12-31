@@ -1,6 +1,7 @@
 const CACHE_NAME = 'mercatix-v1';
 const ASSETS = [
-  './mercatix.html',
+  './',
+  './index.html',
   './manifest.json'
 ];
 
