@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MERCATIX • Le jeu quotidien du mercato à l'aveugle</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts : Chakra Petch (Display Sport), Space Grotesk & Inter / JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Chakra Petch"', '"Space Grotesk"', 'sans-serif'],
+            sans: ['Inter', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            navy: '#0A1128',
+            'navy-dark': '#060B1A',
+            'navy-card': '#0F1938',
+            'navy-light': '#16244D',
+            neon: '#00FF87',
+            cyan: '#00D2FF',
+            gold: '#FFD700',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* ===================================================================== */
+    /* DESIGN SYSTEM OFFICIEL MERCATIX                                       */
+    /* Deep Stadium Navy (#0A1128) • Neon (#00FF87) • Cyan (#00D2FF) • Gold  */
+    /* ===================================================================== */
+    body {
+      background-color: #0A1128;
+      background-image:
+        radial-gradient(circle at 50% -10%, rgba(0, 210, 255, 0.14) 0%, transparent 48%),
+        radial-gradient(circle at 85% 30%, rgba(0, 255, 135, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 15% 70%, rgba(255, 215, 0, 0.06) 0%, transparent 40%);
+      color: #FFFFFF;
+      min-height: 100vh;
+    }
+
+    /* Grille subtile stade en arrière-plan */
+    .stadium-grid {
+      background-image:
+        linear-gradient(rgba(0, 210, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 210, 255, 0.04) 1px, transparent 1px);
+      background-size: 36px 36px;
+    }
+
+    /* Halos lumineux des cartes joueurs */
+    .glow-cyan {
+      box-shadow: 0 0 22px rgba(0, 210, 255, 0.28), inset 0 0 18px rgba(0, 210, 255, 0.1);
+    }
+    .glow-gold {
+      box-shadow: 0 0 22px rgba(255, 215, 0, 0.26), inset 0 0 18px rgba(255, 215, 0, 0.09);
+    }
+    .glow-neon {
+      box-shadow: 0 0 28px rgba(0, 255, 135, 0.42), inset 0 0 20px rgba(0, 255, 135, 0.14);
+    }
+
+    /* Animations */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-7px); }
+      40%, 80% { transform: translateX(7px); }
+    }
+    .animate-shake { animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both; }
+
+    @keyframes popBounce {
+      0% { transform: scale(0.72); opacity: 0; }
+      55% { transform: scale(1.08); opacity: 1; }
+      80% { transform: scale(0.97); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop-bounce { animation: popBounce 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    @keyframes rippleRing {
+      0% { transform: scale(0.92); opacity: 0.95; box-shadow: 0 0 0 0 rgba(0, 255, 135, 0.85); }
+      100% { transform: scale(1.18); opacity: 0; box-shadow: 0 0 0 20px rgba(0, 210, 255, 0); }
+    }
+    .animate-ripple { animation: rippleRing 0.85s ease-out forwards; }
+
+    @keyframes screenFlash {
+      0% { opacity: 0; }
+      18% { opacity: 0.65; }
+      100% { opacity: 0; }
+    }
+    .animate-screen-flash { animation: screenFlash 0.65s ease-out forwards; }
+
+    @keyframes trophyFloat {
+      0%, 100% { transform: translateY(0) scale(1) rotate(0deg); }
+      25% { transform: translateY(-6px) scale(1.06) rotate(-4deg); }
+      75% { transform: translateY(-6px) scale(1.06) rotate(4deg); }
+    }
+    .animate-trophy { animation: trophyFloat 2.2s ease-in-out infinite; }
+
+    @keyframes penaltyFloat {
+      0% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-28px) scale(1.25); }
+    }
+    .animate-penalty { animation: penaltyFloat 0.95s ease-out forwards; }
+
+    .custom-scroll::-webkit-scrollbar { width: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: #0A1128; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #1e3264; border-radius: 999px; }
+  </style>
+</head>
+<body class="stadium-grid antialiased selection:bg-[#00FF87] selection:text-[#0A1128] pb-12 overflow-x-hidden">
+
+  <!-- Flash plein écran (validation / victoire) -->
+  <div id="flashOverlay" class="fixed inset-0 pointer-events-none z-50 opacity-0 bg-gradient-to-tr from-[#00FF87]/55 via-[#00D2FF]/40 to-[#FFD700]/45"></div>
+
+  <!-- Canvas Confettis -->
+  <canvas id="confettiCanvas" class="fixed inset-0 pointer-events-none z-50 hidden"></canvas>
+
+  <!-- Toast Notification (remplace alert) -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl bg-[#0F1938] text-white font-semibold shadow-2xl border border-[#00FF87]/50 flex items-center gap-2 transition-all duration-300 opacity-0 pointer-events-none translate-y-4 whitespace-nowrap">
+    <span id="toastIcon" class="text-[#00FF87]">✓</span>
+    <span id="toastMsg">Notification</span>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- ÉCRAN DE TRANSITION PASS & PLAY (PLEIN CADRE OPAQUE)                  -->
+  <!-- Masque totalement les indices et met le chronomètre en pause          -->
+  <!-- ===================================================================== -->
+  <div id="passOverlay" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-[#060B1A]">
+    <div class="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-3xl bg-[#0F1938] border-2 border-white/15 p-6 sm:p-8 text-center shadow-2xl animate-pop-bounce">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FFD700]/15 border border-[#FFD700]/40 text-[#FFD700] text-xs font-extrabold uppercase tracking-widest mb-4">
+        <span>⏸</span> Chrono en pause
+      </div>
+
+      <div id="passIcon" class="w-20 h-20 mx-auto rounded-3xl bg-[#FFD700]/15 border border-[#FFD700]/40 flex items-center justify-center text-4xl mb-4 shadow-lg">
+        📚
+      </div>
+
+      <h2 id="passTitle" class="font-display text-2xl sm:text-3xl uppercase tracking-wide text-white leading-tight">
+        Passez le téléphone à l'Historien !
+      </h2>
+
+      <p id="passSubtitle" class="text-xs sm:text-sm text-slate-300 mt-3 leading-relaxed">
+        Ne regardez pas l'écran si vous êtes le <strong class="text-[#00D2FF]">Scout (Joueur A)</strong>.
+        Une fois le téléphone en main, appuyez ci-dessous pour découvrir uniquement vos indices.
+      </p>
+
+      <div class="mt-4 py-2.5 px-4 rounded-xl bg-[#0A1128] border border-white/10 inline-flex items-center gap-2 text-sm text-slate-200">
+        <span>⏱️</span> Temps restant : <strong id="passTimeDisplay" class="font-mono text-lg text-[#00FF87] tabular-nums">03:00</strong>
+      </div>
+
+      <button id="readyPassBtn" type="button" class="mt-6 w-full py-3.5 sm:py-4 rounded-2xl bg-[#FFD700] hover:bg-yellow-300 text-[#0A1128] font-display font-bold uppercase tracking-wider text-sm shadow-xl transition transform hover:scale-[1.02] active:scale-[0.98] cursor-pointer">
+        Je suis prêt (voir mes indices)
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- CONTENEUR PRINCIPAL                                                   -->
+  <!-- ===================================================================== -->
+  <div class="max-w-4xl mx-auto px-4 pt-5 sm:pt-7">
+
+    <!-- HEADER AVEC LOGO SVG RADAR SUR MESURE -->
+    <header class="flex flex-col gap-4 pb-5 border-b border-white/10">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <!-- Logo SVG + Titre -->
+        <div class="flex items-center gap-3.5">
+          <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#0F1938] border border-[#00D2FF]/40 flex items-center justify-center shadow-lg shrink-0 glow-cyan">
+            <!-- Logo SVG sur mesure Mercatix (cercle radar vert/cyan + M stylisé avec flèche ascendante) -->
+            <svg viewBox="0 0 64 64" class="w-10 h-10 sm:w-11 sm:h-11" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="mxGrad" x1="8" y1="54" x2="56" y2="10" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#00D2FF"/>
+                  <stop offset="100%" stop-color="#00FF87"/>
+                </linearGradient>
+              </defs>
+              <!-- Cercle radar -->
+              <circle cx="32" cy="32" r="24" stroke="url(#mxGrad)" stroke-width="2.5" stroke-opacity="0.85"/>
+              <circle cx="32" cy="32" r="15" stroke="#00D2FF" stroke-width="1.2" stroke-dasharray="4 3" stroke-opacity="0.55"/>
+              <!-- Lignes de visée -->
+              <line x1="32" y1="4" x2="32" y2="12" stroke="#00FF87" stroke-width="2" stroke-linecap="round"/>
+              <line x1="32" y1="52" x2="32" y2="60" stroke="#00D2FF" stroke-width="2" stroke-linecap="round"/>
+              <line x1="4" y1="32" x2="12" y2="32" stroke="#00D2FF" stroke-width="2" stroke-linecap="round"/>
+              <line x1="52" y1="32" x2="60" y2="32" stroke="#00FF87" stroke-width="2" stroke-linecap="round"/>
+              <!-- Lettre M stylisée + flèche ascendante -->
+              <path d="M18 44V22L32 35L47 19" stroke="url(#mxGrad)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M40 19H47V26" stroke="#00FF87" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M46 31V44" stroke="#00D2FF" stroke-width="4.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="font-display text-3xl sm:text-4xl font-bold tracking-wider uppercase leading-none">
+              <span class="bg-gradient-to-r from-[#00FF87] via-[#00D2FF] to-white bg-clip-text text-transparent">MERCATIX</span>
+            </h1>
+            <p class="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.14em] text-slate-300 mt-1">
+              Le jeu quotidien du mercato à l'aveugle
+            </p>
+          </div>
+        </div>
+
+        <!-- Chrono, Cartons & Son -->
+        <div class="flex items-center gap-2 self-start sm:self-auto flex-wrap">
+          <div class="relative bg-[#0F1938] border border-white/15 rounded-xl px-3.5 py-2 flex items-center gap-2 shadow-inner">
+            <svg class="w-4 h-4 text-[#00FF87] shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path stroke-linecap="round" d="M12 7v5l3 2"></path>
+            </svg>
+            <span id="timerDisplay" class="font-mono text-xl font-bold tracking-wider text-white tabular-nums">03:00</span>
+            <span id="pauseTag" class="hidden text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-[#FFD700]/20 text-[#FFD700]">Pause</span>
+            <span id="penaltyIndicator" class="hidden absolute -top-3.5 right-1 text-rose-400 font-mono font-black text-xs">-10s</span>
+          </div>
+
+          <div class="bg-[#0F1938] border border-white/15 rounded-xl px-2.5 py-2 flex items-center gap-1" title="Erreurs autorisées (3 max)">
+            <div id="livesContainer" class="flex items-center gap-1">
+              <span class="w-3 rounded-sm bg-[#00FF87] transition-all" style="height:18px;"></span>
+              <span class="w-3 rounded-sm bg-[#00FF87] transition-all" style="height:18px;"></span>
+              <span class="w-3 rounded-sm bg-[#00FF87] transition-all" style="height:18px;"></span>
+            </div>
+          </div>
+
+          <button id="muteBtn" type="button" title="Activer / couper le son" class="bg-[#0F1938] hover:bg-[#16244D] border border-white/15 rounded-xl p-2.5 text-sm transition cursor-pointer">
+            🔊
+          </button>
+        </div>
+      </div>
+
+      <!-- Barre de contrôles -->
+      <div class="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+        <!-- Sélecteur Pass & Play / Démo -->
+        <div class="inline-flex items-center p-1 rounded-xl bg-[#0F1938] border border-white/10 text-xs">
+          <button type="button" id="modePassBtn" class="px-3 py-1.5 rounded-lg font-bold transition bg-[#00D2FF] text-[#0A1128] shadow cursor-pointer">
+            🔒 Pass &amp; Play
+          </button>
+          <button type="button" id="modeDemoBtn" class="px-3 py-1.5 rounded-lg font-semibold transition text-slate-400 hover:text-white cursor-pointer">
+            👑 Démo (Tout voir)
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Import JSON -->
+          <input id="jsonFileInput" type="file" accept=".json,application/json" class="hidden" />
+          <button id="importJsonBtn" type="button" class="text-[11px] font-semibold text-slate-200 hover:text-white transition flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0F1938] border border-white/15 hover:border-[#00D2FF]/60 cursor-pointer" title="Importer un fichier JSON de 5000+ joueurs">
+            <span>📂</span>
+            <span>Importer JSON</span>
+            <span id="dbCountBadge" class="px-1.5 py-0.5 rounded bg-[#00FF87]/15 text-[#00FF87] text-[10px] font-mono font-bold">50</span>
+          </button>
+
+          <!-- Nouveau défi aléatoire -->
+          <button id="randomChallengeBtn" type="button" class="text-xs font-bold text-[#FFD700] hover:text-yellow-300 transition flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FFD700]/10 border border-[#FFD700]/35 hover:border-[#FFD700]/70 cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            Nouveau défi aléatoire
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Barre d'action du joueur actif (Pass & Play) -->
+    <section id="passActionBar" class="mt-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#0F1938] border border-white/10 shadow-lg">
+        <div class="flex items-center gap-3">
+          <div id="activeRoleAvatar" class="w-10 h-10 rounded-xl bg-[#00D2FF]/15 border border-[#00D2FF]/40 flex items-center justify-center text-xl shrink-0">
+            🎯
+          </div>
+          <div>
+            <div class="text-[10px] uppercase tracking-widest text-slate-400 font-bold">Tour actif • <span id="challengeBadge" class="text-[#00FF87]">Mercatix #01</span></div>
+            <div id="activeRoleLabel" class="text-sm sm:text-base font-display font-bold text-[#00D2FF] uppercase tracking-wide">Scout (Joueur A) • Nation &amp; Numéro</div>
+          </div>
+        </div>
+
+        <button id="switchPlayerBtn" type="button" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#FFD700] hover:bg-yellow-300 text-[#0A1128] font-display font-bold uppercase text-xs sm:text-sm tracking-wider shadow-lg transition flex items-center justify-center gap-2 cursor-pointer">
+          <span>📲</span>
+          <span id="switchPlayerBtnText">Passer le téléphone à l'Historien</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Barre d'info Mode Démo -->
+    <section id="demoInfoBar" class="mt-4 hidden">
+      <div class="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-[#FFD700]/10 border border-[#FFD700]/35 text-[#FFD700] text-xs sm:text-sm font-semibold">
+        <span>👑 Mode Démo actif : tous les indices du Scout (#00D2FF) et de l'Historien (#FFD700) sont affichés sur les cartes.</span>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- GRILLE DES 3 CARTES JOUEURS (STYLE MAQUETTE OFFICIELLE)             -->
+    <!-- =================================================================== -->
+    <section class="mt-5 relative rounded-3xl overflow-hidden border border-white/10 bg-[#060B1A]/80 p-3 sm:p-5 shadow-2xl min-h-[340px] flex flex-col justify-center">
+      <!-- Écran de démarrage ("Prêts pour le coup d'envoi ?") -->
+      <div id="startOverlay" class="absolute inset-0 z-20 bg-[#060B1A]/95 backdrop-blur-sm flex flex-col items-center justify-center p-5 sm:p-6 text-center max-h-[90vh] overflow-y-auto">
+        <div class="w-14 h-14 rounded-2xl bg-[#00FF87]/15 border border-[#00FF87]/40 flex items-center justify-center text-3xl mb-3 shadow-lg shrink-0 glow-neon">
+          ⚽
+        </div>
+        <h2 class="font-display text-2xl sm:text-3xl font-bold uppercase tracking-wide text-white leading-tight">
+          Prêts pour le coup d'envoi ?
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-300 max-w-md mt-2 leading-relaxed">
+          Retrouvez les <strong class="text-[#00FF87]">3 joueurs de Ligue 1 / Ligue 2</strong> en moins de 3 minutes.
+          En mode <strong class="text-white">Pass &amp; Play</strong>, le <strong class="text-[#00D2FF]">Scout (A)</strong> et l'<strong class="text-[#FFD700]">Historien (B)</strong> se passent le téléphone sans voir les indices de l'autre !
+        </p>
+        <p class="text-[11px] sm:text-xs text-rose-300 mt-1.5 font-medium">
+          Mauvaise réponse : -10 secondes &amp; 1 carton rouge (3 max).
+        </p>
+        <button id="startBtn" type="button" class="mt-5 px-8 py-3.5 rounded-2xl bg-[#00FF87] hover:bg-emerald-300 text-[#0A1128] font-display font-bold uppercase tracking-wider text-sm shadow-xl transition transform hover:scale-[1.03] active:scale-[0.98] shrink-0 cursor-pointer glow-neon">
+          Lancer Mercatix
+        </button>
+      </div>
+
+      <!-- Les 3 cartes joueurs -->
+      <div id="slotsGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4"></div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- BARRE DE RECHERCHE & AUTOCOMPLÉTION                                 -->
+    <!-- =================================================================== -->
+    <section id="searchSection" class="mt-5 relative bg-[#0F1938] border border-white/10 rounded-3xl p-4 sm:p-5 shadow-xl">
+      <div class="flex items-center justify-between gap-2 mb-2.5">
+        <label for="playerSearch" class="text-xs font-bold uppercase tracking-wider text-slate-300">
+          Proposer un joueur pour la <span id="searchTargetLabel" class="text-[#00FF87]">Cible #1</span>
+        </label>
+        <span class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-white/5 text-slate-400">
+          -10s par erreur
+        </span>
+      </div>
+
+      <div class="flex gap-2">
+        <div class="relative flex-1">
+          <input
+            id="playerSearch"
+            type="text"
+            autocomplete="off"
+            placeholder="Tapez un nom (ex: Mbappe, Juninho, Zidane...)"
+            class="w-full rounded-2xl bg-[#0A1128] border border-white/15 focus:border-[#00FF87] focus:ring-2 focus:ring-[#00FF87]/25 outline-none px-4 py-3.5 pl-11 text-sm sm:text-base text-white placeholder-slate-500 transition shadow-inner"
+            disabled
+          />
+          <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path stroke-linecap="round" d="m20 20-3.5-3.5"></path>
+          </svg>
+          <ul id="autocompleteList" class="hidden absolute left-0 right-0 bottom-full mb-2 sm:bottom-auto sm:top-full sm:mt-2 max-h-60 overflow-y-auto custom-scroll rounded-2xl bg-[#0F1938] border border-white/20 shadow-2xl z-30 divide-y divide-white/5"></ul>
+        </div>
+
+        <button
+          id="submitGuessBtn"
+          type="button"
+          disabled
+          class="px-5 sm:px-7 rounded-2xl bg-[#00FF87] hover:bg-emerald-300 disabled:bg-slate-700 disabled:text-slate-400 text-[#0A1128] font-display font-bold text-sm uppercase tracking-wider transition shadow-lg shrink-0 cursor-pointer disabled:cursor-not-allowed"
+        >
+          Signer
+        </button>
+      </div>
+      <p id="feedbackMessage" class="mt-2.5 text-sm font-medium min-h-[20px] transition-all"></p>
+    </section>
+
+    <!-- Historique des tentatives -->
+    <section id="historySection" class="mt-4 hidden">
+      <h4 class="text-[11px] font-bold uppercase tracking-widest text-slate-400 mb-2">Tentatives</h4>
+      <div id="historyList" class="flex flex-wrap gap-2"></div>
+    </section>
+
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODALE DE FIN DE PARTIE (APOTHÉOSE & PARTAGE)                         -->
+  <!-- ===================================================================== -->
+  <div id="endModal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-[#060B1A]/90 backdrop-blur-md">
+    <div class="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-3xl bg-[#0F1938] border-2 border-[#00FF87]/50 p-6 shadow-2xl animate-pop-bounce text-center glow-neon">
+      <div id="modalBanner" class="hidden mb-3 inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#00FF87] text-[#0A1128] text-[11px] font-display font-bold uppercase tracking-widest shadow">
+        ★ Mercato Validé ★
+      </div>
+      <div id="modalEmoji" class="text-6xl mb-2 animate-trophy">🏆</div>
+      <h2 id="modalTitle" class="font-display text-3xl font-bold uppercase tracking-wide text-white">Victoire !</h2>
+      <p id="modalSubtitle" class="text-sm text-slate-300 mt-1">Vous avez signé les 3 cibles.</p>
+
+      <!-- Aperçu du texte copié -->
+      <div id="sharePreview" class="mt-4 rounded-2xl bg-[#0A1128] border border-white/15 p-3.5 font-mono text-sm text-white whitespace-pre-line text-center shadow-inner"></div>
+
+      <div class="grid grid-cols-3 gap-2.5 mt-4">
+        <div class="rounded-2xl bg-[#0A1128] border border-white/10 p-3">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Trouvés</div>
+          <div id="modalFound" class="font-mono font-bold text-xl text-[#00FF87] mt-0.5">3/3</div>
+        </div>
+        <div class="rounded-2xl bg-[#0A1128] border border-white/10 p-3">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Temps</div>
+          <div id="modalTime" class="font-mono font-bold text-xl text-[#00D2FF] mt-0.5">01:42</div>
+        </div>
+        <div class="rounded-2xl bg-[#0A1128] border border-white/10 p-3">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Erreurs</div>
+          <div id="modalErrors" class="font-mono font-bold text-xl text-rose-400 mt-0.5">0/3</div>
+        </div>
+      </div>
+
+      <div id="modalPlayersList" class="mt-4 space-y-2 text-left"></div>
+
+      <div class="mt-6 flex flex-col gap-2.5">
+        <button id="shareBtn" type="button" class="w-full py-3.5 rounded-2xl bg-[#00FF87] hover:bg-emerald-300 text-[#0A1128] font-display font-bold uppercase tracking-wider text-sm shadow-lg transition flex items-center justify-center gap-2 cursor-pointer">
+          <span>📋</span> Partager mon score
+        </button>
+        <button id="replayRandomBtn" type="button" class="w-full py-3 rounded-2xl bg-[#0A1128] hover:bg-[#16244D] border border-white/15 text-white font-display font-bold uppercase text-sm transition cursor-pointer">
+          🔄 Nouveau défi aléatoire
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. SYNTHÉTISEUR AUDIO (WEB AUDIO API)
+    // =========================================================================
+    const AudioFX = {
+      ctx: null,
+      muted: false,
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      },
+      playTone(freq, duration, type = 'triangle', startOffset = 0, gainVal = 0.14) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime + startOffset;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      },
+      playFound() {
+        this.playTone(523.25, 0.16, 'triangle', 0, 0.16);
+        this.playTone(659.25, 0.16, 'triangle', 0.08, 0.16);
+        this.playTone(783.99, 0.34, 'triangle', 0.16, 0.18);
+      },
+      playError() {
+        this.playTone(185, 0.22, 'sawtooth', 0, 0.1);
+        this.playTone(145, 0.28, 'sawtooth', 0.12, 0.1);
+      },
+      playVictoryFanfare() {
+        const notes = [
+          { f: 523.25, t: 0, d: 0.16 },
+          { f: 659.25, t: 0.14, d: 0.16 },
+          { f: 783.99, t: 0.28, d: 0.2 },
+          { f: 1046.50, t: 0.48, d: 0.5 },
+          { f: 783.99, t: 0.72, d: 0.18 },
+          { f: 1046.50, t: 0.90, d: 0.75 },
+        ];
+        notes.forEach(n => this.playTone(n.f, n.d, 'triangle', n.t, 0.18));
+      }
+    };
+
+    // =========================================================================
+    // 2. BASE DE DONNÉES INTERNE (50 joueurs réels L1/L2, 1970–2026)
+    // =========================================================================
+    const DEFAULT_PLAYERS_DB = [
+      { id: 'ibrahimovic', name: 'Zlatan Ibrahimović', initials: 'ZI', nationality: '🇸🇪 Suède', position: 'Attaquant', clubs: 'PSG', era: '2012–2016', number: '10', league: 'Ligue 1' },
+      { id: 'mbappe', name: 'Kylian Mbappé', initials: 'KM', nationality: '🇫🇷 France', position: 'Attaquant', clubs: 'AS Monaco, PSG', era: '2015–2024', number: '7', league: 'Ligue 1' },
+      { id: 'payet', name: 'Dimitri Payet', initials: 'DP', nationality: '🇫🇷 France', position: 'Milieu off.', clubs: 'Nantes, ASSE, LOSC, OM', era: '2005–2023', number: '10', league: 'Ligue 1' },
+      { id: 'juninho', name: 'Juninho Pernambucano', initials: 'JP', nationality: '🇧🇷 Brésil', position: 'Milieu', clubs: 'Olympique Lyonnais', era: '2001–2009', number: '8', league: 'Ligue 1' },
+      { id: 'hazard', name: 'Eden Hazard', initials: 'EH', nationality: '🇧🇪 Belgique', position: 'Ailier', clubs: 'LOSC Lille', era: '2007–2012', number: '10', league: 'Ligue 1' },
+      { id: 'benzema', name: 'Karim Benzema', initials: 'KB', nationality: '🇫🇷 France', position: 'Attaquant', clubs: 'Olympique Lyonnais', era: '2004–2009', number: '10', league: 'Ligue 1' },
+      { id: 'lacazette', name: 'Alexandre Lacazette', initials: 'AL', nationality: '🇫🇷 France', position: 'Attaquant', clubs: 'Olympique Lyonnais', era: '2010–2025', number: '10', league: 'Ligue 1' },
+      { id: 'mandanda', name: 'Steve Mandanda', initials: 'SM', nationality: '🇫🇷 France', position: 'Gardien', clubs: 'Le Havre, OM, Rennes', era: '2005–2025', number: '30', league: 'Ligue 1' },
+      { id: 'thiago-silva', name: 'Thiago Silva', initials: 'TS', nationality: '🇧🇷 Brésil', position: 'Défenseur', clubs: 'PSG', era: '2012–2020', number: '2', league: 'Ligue 1' },
+      { id: 'verratti', name: 'Marco Verratti', initials: 'MV', nationality: '🇮🇹 Italie', position: 'Milieu', clubs: 'PSG', era: '2012–2023', number: '6', league: 'Ligue 1' },
+      { id: 'cavani', name: 'Edinson Cavani', initials: 'EC', nationality: '🇺🇾 Uruguay', position: 'Attaquant', clubs: 'PSG', era: '2013–2020', number: '9', league: 'Ligue 1' },
+      { id: 'ben-yedder', name: 'Wissam Ben Yedder', initials: 'WB', nationality: '🇫🇷 France', position: 'Attaquant', clubs: 'Toulouse FC, AS Monaco', era: '2010–2024', number: '10', league: 'Ligue 1' },
+      { id: 'giroud', name: 'Olivier Giroud', initials: 'OG', nationality: '🇫🇷 France', position: 'Attaquant', clubs: 'Grenoble, Tours, Montpellier', era: '2005–2012', number: '17', league: 'Ligue 1' },
+      { id: 'kante', name: "N'Golo Kanté", initials: 'NK', nationality: '🇫🇷 France', position: 'Milieu', clubs: 'US Boulogne, SM Caen', era: '2012–2015', number: '17', league: 'Ligue 1' },
+      { id: 'pavard', name: 'Benjamin Pavard', initials: 'BP', nationality: '🇫🇷 France', position: 'Défenseur', clubs: 'LOSC Lille', era: '2015–2016', number: '2', league: 'Ligue 1' },
+      { id: 'drogba', name: 'Didier Drogba', initials: 'DD', nationality: '🇨🇮 Côte d’Ivoire', position: 'Attaquant', clubs: 'Le Mans, Guingamp, OM', era: '1998–2004', number: '11', league: 'Ligue 1' },
+      { id: 'pauleta', name: 'Pauleta', initials: 'PP', nationality: '🇵🇹 Portugal', position: 'Attaquant', clubs: 'Bordeaux, PSG', era: '2000–2008', number: '9', league: 'Ligue 1' },
+      { id: 'sonny', name: 'Sonny Anderson', initials: 'SA', nationality: '🇧🇷 Brésil', position: 'Attaquant', clubs: 'OM, AS Monaco, OL', era: '1993–2003', number: '9', league: 'Ligue 1' },
+      { id: 'platini', name: 'Michel Platini', initials: 'MP', nationality: '🇫🇷 France', position: 'Milieu off.', clubs: 'AS Nancy, ASSE', era: '1972–1982', number: '10', league: 'Ligue 1' },
+      { id: 'papin', name: 'Jean-Pierre Papin', initials: 'JPP', nationality: '🇫🇷 France', position: 'Attaquant', clubs: 'Valenciennes, OM, Bordeaux', era: '1984–1998', number: '9', league: 'Ligue 1' },
+      { id: 'zidane', name: 'Zinédine Zidane', initials: 'ZZ', nationality: '🇫🇷 France', position: 'Milieu off.', clubs: 'AS Cannes, Bordeaux', era: '1989–1996', number: '10', league: 'Ligue 1' },
+      { id: 'henry', name: 'Thierry Henry', initials: 'TH', nationality: '🇫🇷 France', position: 'Attaquant', clubs: 'AS Monaco', era: '1994–1999', number: '14', league: 'Ligue 1' },
+      { id: 'trezeguet', name: 'David Trezeguet', initials: 'DT', nationality: '🇫🇷 France', position: 'Attaquant', clubs: 'AS Monaco', era: '1995–2000', number: '17', league: 'Ligue 1' },
+      { id: 'pires', name: 'Robert Pirès', initials: 'RP', nationality: '🇫🇷 France', position: 'Milieu', clubs: 'FC Metz, OM', era: '1992–2000', number: '7', league: 'Ligue 1' },
+      { id: 'barthez', name: 'Fabien Barthez', initials: 'FB', nationality: '🇫🇷 France', position: 'Gardien', clubs: 'Toulouse, OM, Monaco, Nantes', era: '1990–2007', number: '16', league: 'Ligue 1' },
+      { id: 'valbuena', name: 'Mathieu Valbuena', initials: 'MV', nationality: '🇫🇷 France', position: 'Milieu off.', clubs: 'Libourne, OM, OL', era: '2004–2017', number: '28', league: 'Ligue 1' },
+      { id: 'gignac', name: 'André-Pierre Gignac', initials: 'AG', nationality: '🇫🇷 France', position: 'Attaquant', clubs: 'Lorient, Toulouse, OM', era: '2004–2015', number: '9', league: 'Ligue 1' },
+      { id: 'gomis', name: 'Bafétimbi Gomis', initials: 'BG', nationality: '🇫🇷 France', position: 'Attaquant', clubs: 'ASSE, OL, OM', era: '2003–2017', number: '18', league: 'Ligue 1' },
+      { id: 'niang', name: 'Mamadou Niang', initials: 'MN', nationality: '🇸🇳 Sénégal', position: 'Attaquant', clubs: 'Troyes, Strasbourg, OM', era: '2000–2010', number: '11', league: 'Ligue 1' },
+      { id: 'lucho', name: 'Lucho González', initials: 'LG', nationality: '🇦🇷 Argentine', position: 'Milieu', clubs: 'OM', era: '2009–2012', number: '8', league: 'Ligue 1' },
+      { id: 'thauvin', name: 'Florian Thauvin', initials: 'FT', nationality: '🇫🇷 France', position: 'Ailier', clubs: 'Grenoble, Bastia, OM', era: '2011–2021', number: '26', league: 'Ligue 1' },
+      { id: 'ben-arfa', name: 'Hatem Ben Arfa', initials: 'HB', nationality: '🇫🇷 France', position: 'Milieu off.', clubs: 'OL, OM, Nice, PSG, Rennes', era: '2004–2022', number: '10', league: 'Ligue 1' },
+      { id: 'gourcuff', name: 'Yoann Gourcuff', initials: 'YG', nationality: '🇫🇷 France', position: 'Milieu off.', clubs: 'Rennes, Bordeaux, OL', era: '2003–2018', number: '8', league: 'Ligue 1' },
+      { id: 'chamakh', name: 'Marouane Chamakh', initials: 'MC', nationality: '🇲🇦 Maroc', position: 'Attaquant', clubs: 'Girondins de Bordeaux', era: '2002–2010', number: '29', league: 'Ligue 1' },
+      { id: 'ruffier', name: 'Stéphane Ruffier', initials: 'SR', nationality: '🇫🇷 France', position: 'Gardien', clubs: 'AS Monaco, ASSE', era: '2005–2020', number: '16', league: 'Ligue 1' },
+      { id: 'perrin', name: 'Loïc Perrin', initials: 'LP', nationality: '🇫🇷 France', position: 'Défenseur', clubs: 'AS Saint-Étienne', era: '2003–2020', number: '24', league: 'Ligue 1' },
+      { id: 'lloris', name: 'Hugo Lloris', initials: 'HL', nationality: '🇫🇷 France', position: 'Gardien', clubs: 'OGC Nice, OL', era: '2005–2012', number: '1', league: 'Ligue 1' },
+      { id: 'maignan', name: 'Mike Maignan', initials: 'MM', nationality: '🇫🇷 France', position: 'Gardien', clubs: 'PSG, LOSC Lille', era: '2015–2021', number: '16', league: 'Ligue 1' },
+      { id: 'yilmaz', name: 'Burak Yılmaz', initials: 'BY', nationality: '🇹🇷 Turquie', position: 'Attaquant', clubs: 'LOSC Lille', era: '2020–2022', number: '17', league: 'Ligue 1' },
+      { id: 'david', name: 'Jonathan David', initials: 'JD', nationality: '🇨🇦 Canada', position: 'Attaquant', clubs: 'LOSC Lille', era: '2020–2025', number: '9', league: 'Ligue 1' },
+      { id: 'dembele', name: 'Ousmane Dembélé', initials: 'OD', nationality: '🇫🇷 France', position: 'Attaquant', clubs: 'Stade Rennais, PSG', era: '2015–2026', number: '10', league: 'Ligue 1' },
+      { id: 'barcola', name: 'Bradley Barcola', initials: 'BB', nationality: '🇫🇷 France', position: 'Attaquant', clubs: 'OL, PSG', era: '2021–2026', number: '29', league: 'Ligue 1' },
+      { id: 'hakimi', name: 'Achraf Hakimi', initials: 'AH', nationality: '🇲🇦 Maroc', position: 'Défenseur', clubs: 'PSG', era: '2021–2026', number: '2', league: 'Ligue 1' },
+      { id: 'marquinhos', name: 'Marquinhos', initials: 'MQ', nationality: '🇧🇷 Brésil', position: 'Défenseur', clubs: 'PSG', era: '2013–2026', number: '5', league: 'Ligue 1' },
+      { id: 'cherki', name: 'Rayan Cherki', initials: 'RC', nationality: '🇫🇷 France', position: 'Milieu off.', clubs: 'Olympique Lyonnais', era: '2019–2025', number: '18', league: 'Ligue 1' },
+      { id: 'fofana', name: 'Seko Fofana', initials: 'SF', nationality: '🇨🇮 Côte d’Ivoire', position: 'Milieu', clubs: 'Bastia, RC Lens, Rennes', era: '2015–2026', number: '8', league: 'Ligue 1' },
+      { id: 'dante', name: 'Dante', initials: 'DT', nationality: '🇧🇷 Brésil', position: 'Défenseur', clubs: 'LOSC Lille, OGC Nice', era: '2004–2026', number: '4', league: 'Ligue 1' },
+      { id: 'savanier', name: 'Téji Savanier', initials: 'TS', nationality: '🇫🇷 France', position: 'Milieu', clubs: 'Arles, Nîmes, Montpellier', era: '2011–2026', number: '11', league: 'Ligue 1' },
+      { id: 'bourigeaud', name: 'Benjamin Bourigeaud', initials: 'BB', nationality: '🇫🇷 France', position: 'Milieu', clubs: 'RC Lens, Stade Rennais', era: '2013–2024', number: '14', league: 'Ligue 1' },
+      { id: 'khazri', name: 'Wahbi Khazri', initials: 'WK', nationality: '🇹🇳 Tunisie', position: 'Attaquant', clubs: 'Bastia, Bordeaux, ASSE, MHSC', era: '2009–2025', number: '10', league: 'Ligue 1' }
+    ];
+
+    let PLAYERS_DB = [...DEFAULT_PLAYERS_DB];
+
+    const DAILY_CHALLENGE = {
+      number: '01',
+      targetIds: ['juninho', 'payet', 'hazard']
+    };
+
+    // =========================================================================
+    // 3. ÉTAT DU JEU
+    // =========================================================================
+    const GAME_DURATION = 180;
+    const MAX_ERRORS = 3;
+    const PENALTY_SECONDS = 10;
+
+    let state = {
+      mode: 'passplay',          // 'passplay' | 'demo'
+      activePlayer: 'scout',     // 'scout' (A) | 'historien' (B)
+      paused: false,
+      challengeNumber: DAILY_CHALLENGE.number,
+      targets: [],
+      solved: [false, false, false],
+      selectedSlot: 0,
+      timeLeft: GAME_DURATION,
+      errors: 0,
+      started: false,
+      ended: false,
+      timerInterval: null,
+      history: []
+    };
+
+    // =========================================================================
+    // 4. RÉFÉRENCES DOM
+    // =========================================================================
+    const els = {
+      flashOverlay: document.getElementById('flashOverlay'),
+      confettiCanvas: document.getElementById('confettiCanvas'),
+      toast: document.getElementById('toast'),
+      toastIcon: document.getElementById('toastIcon'),
+      toastMsg: document.getElementById('toastMsg'),
+      passOverlay: document.getElementById('passOverlay'),
+      passIcon: document.getElementById('passIcon'),
+      passTitle: document.getElementById('passTitle'),
+      passSubtitle: document.getElementById('passSubtitle'),
+      passTimeDisplay: document.getElementById('passTimeDisplay'),
+      readyPassBtn: document.getElementById('readyPassBtn'),
+      timerDisplay: document.getElementById('timerDisplay'),
+      pauseTag: document.getElementById('pauseTag'),
+      penaltyIndicator: document.getElementById('penaltyIndicator'),
+      livesContainer: document.getElementById('livesContainer'),
+      muteBtn: document.getElementById('muteBtn'),
+      modePassBtn: document.getElementById('modePassBtn'),
+      modeDemoBtn: document.getElementById('modeDemoBtn'),
+      jsonFileInput: document.getElementById('jsonFileInput'),
+      importJsonBtn: document.getElementById('importJsonBtn'),
+      dbCountBadge: document.getElementById('dbCountBadge'),
+      randomChallengeBtn: document.getElementById('randomChallengeBtn'),
+      passActionBar: document.getElementById('passActionBar'),
+      demoInfoBar: document.getElementById('demoInfoBar'),
+      challengeBadge: document.getElementById('challengeBadge'),
+      activeRoleAvatar: document.getElementById('activeRoleAvatar'),
+      activeRoleLabel: document.getElementById('activeRoleLabel'),
+      switchPlayerBtn: document.getElementById('switchPlayerBtn'),
+      switchPlayerBtnText: document.getElementById('switchPlayerBtnText'),
+      startOverlay: document.getElementById('startOverlay'),
+      startBtn: document.getElementById('startBtn'),
+      slotsGrid: document.getElementById('slotsGrid'),
+      searchSection: document.getElementById('searchSection'),
+      searchTargetLabel: document.getElementById('searchTargetLabel'),
+      playerSearch: document.getElementById('playerSearch'),
+      autocompleteList: document.getElementById('autocompleteList'),
+      submitGuessBtn: document.getElementById('submitGuessBtn'),
+      feedbackMessage: document.getElementById('feedbackMessage'),
+      historySection: document.getElementById('historySection'),
+      historyList: document.getElementById('historyList'),
+      endModal: document.getElementById('endModal'),
+      modalBanner: document.getElementById('modalBanner'),
+      modalEmoji: document.getElementById('modalEmoji'),
+      modalTitle: document.getElementById('modalTitle'),
+      modalSubtitle: document.getElementById('modalSubtitle'),
+      sharePreview: document.getElementById('sharePreview'),
+      modalFound: document.getElementById('modalFound'),
+      modalTime: document.getElementById('modalTime'),
+      modalErrors: document.getElementById('modalErrors'),
+      modalPlayersList: document.getElementById('modalPlayersList'),
+      shareBtn: document.getElementById('shareBtn'),
+      replayRandomBtn: document.getElementById('replayRandomBtn'),
+    };
+
+    // =========================================================================
+    // 5. UTILITAIRES & EFFETS VISUELS
+    // =========================================================================
+    function normalize(str) {
+      return String(str || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+    }
+    function formatTime(sec) {
+      const s = Math.max(0, sec);
+      return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    }
+    function getElapsedTime() {
+      return Math.min(GAME_DURATION, Math.max(0, GAME_DURATION - state.timeLeft));
+    }
+    function showToast(msg, icon = '✓') {
+      els.toastIcon.textContent = icon;
+      els.toastMsg.textContent = msg;
+      els.toast.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-4');
+      setTimeout(() => els.toast.classList.add('opacity-0', 'pointer-events-none', 'translate-y-4'), 2600);
+    }
+    function triggerScreenFlash() {
+      els.flashOverlay.classList.remove('animate-screen-flash');
+      void els.flashOverlay.offsetWidth;
+      els.flashOverlay.classList.add('animate-screen-flash');
+    }
+    function launchConfetti(massive = false) {
+      const canvas = els.confettiCanvas;
+      canvas.classList.remove('hidden');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const count = massive ? 200 : 60;
+      const colors = ['#00FF87', '#00D2FF', '#FFD700', '#FFFFFF'];
+      const particles = Array.from({ length: count }, () => ({
+        x: massive ? Math.random() * canvas.width : canvas.width / 2 + (Math.random() - 0.5) * 200,
+        y: massive ? Math.random() * canvas.height - canvas.height : canvas.height * 0.35,
+        r: Math.random() * 6 + 3,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        vy: massive ? Math.random() * 4.5 + 2.5 : Math.random() * 3.5 + 1.5,
+        vx: (Math.random() - 0.5) * (massive ? 4.5 : 6.5),
+        rot: Math.random() * Math.PI
+      }));
+      let frames = 0;
+      const maxFrames = massive ? 240 : 95;
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles.forEach(p => {
+          p.y += p.vy;
+          p.x += p.vx;
+          p.rot += 0.08;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.r / 2, -p.r / 2, p.r, p.r * 1.4);
+          ctx.restore();
+        });
+        frames++;
+        if (frames < maxFrames) requestAnimationFrame(draw);
+        else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          canvas.classList.add('hidden');
+        }
+      }
+      draw();
+    }
+    function copyToClipboard(text) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Score Mercatix copié !', '📋');
+      } catch (e) {
+        showToast('Copie impossible automatiquement', '⚠️');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // =========================================================================
+    // 6. IMPORT JSON EXTERNE (5 000+ joueurs)
+    // =========================================================================
+    function handleJsonImport(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!Array.isArray(parsed) || parsed.length < 3) {
+            showToast('Le JSON doit contenir au moins 3 joueurs.', '⚠️');
+            return;
+          }
+          PLAYERS_DB = parsed.map((p, i) => ({
+            id: p.id || `custom_${i}`,
+            name: String(p.name || p.nom || 'Joueur inconnu'),
+            initials: String(p.initials || (p.name || p.nom || 'JJ').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()),
+            nationality: String(p.nationality || p.nationalite || '🌍 Non précisé'),
+            position: String(p.position || p.poste || 'Non précisé'),
+            era: String(p.era || p.period || 'L1 / L2'),
+            clubs: String(Array.isArray(p.clubs) ? p.clubs.join(', ') : (p.clubs || 'Non précisé')),
+            number: String(p.number !== undefined ? p.number : (p.numero || '?')),
+            league: String(p.league || 'Ligue 1')
+          }));
+          els.dbCountBadge.textContent = PLAYERS_DB.length;
+          showToast(`${PLAYERS_DB.length} joueurs importés !`, '📂');
+          loadRandomChallenge();
+        } catch (err) {
+          showToast('Fichier JSON invalide.', '❌');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // =========================================================================
+    // 7. MODES DE JEU & PASS & PLAY
+    // =========================================================================
+    function updateModeUI() {
+      const isPass = state.mode === 'passplay';
+      els.modePassBtn.className = isPass
+        ? 'px-3 py-1.5 rounded-lg font-bold transition bg-[#00D2FF] text-[#0A1128] shadow cursor-pointer'
+        : 'px-3 py-1.5 rounded-lg font-semibold transition text-slate-400 hover:text-white cursor-pointer';
+      els.modeDemoBtn.className = !isPass
+        ? 'px-3 py-1.5 rounded-lg font-bold transition bg-[#FFD700] text-[#0A1128] shadow cursor-pointer'
+        : 'px-3 py-1.5 rounded-lg font-semibold transition text-slate-400 hover:text-white cursor-pointer';
+
+      els.passActionBar.classList.toggle('hidden', !isPass);
+      els.demoInfoBar.classList.toggle('hidden', isPass);
+      updateActivePlayerBar();
+      renderCards();
+    }
+
+    function updateActivePlayerBar() {
+      const isScout = state.activePlayer === 'scout';
+      els.challengeBadge.textContent = `Mercatix #${state.challengeNumber}`;
+      els.activeRoleAvatar.textContent = isScout ? '🎯' : '🛡️';
+      els.activeRoleAvatar.className = isScout
+        ? 'w-10 h-10 rounded-xl bg-[#00D2FF]/15 border border-[#00D2FF]/50 flex items-center justify-center text-xl shrink-0'
+        : 'w-10 h-10 rounded-xl bg-[#FFD700]/15 border border-[#FFD700]/50 flex items-center justify-center text-xl shrink-0';
+      els.activeRoleLabel.textContent = isScout
+        ? 'Scout (Joueur A) • Nation & Numéro'
+        : 'Historien (Joueur B) • Clubs & Période';
+      els.activeRoleLabel.className = isScout
+        ? 'text-sm sm:text-base font-display font-bold text-[#00D2FF] uppercase tracking-wide'
+        : 'text-sm sm:text-base font-display font-bold text-[#FFD700] uppercase tracking-wide';
+
+      els.switchPlayerBtnText.textContent = isScout
+        ? "Passer le téléphone à l'Historien"
+        : 'Passer le téléphone au Scout';
+      els.switchPlayerBtn.className = isScout
+        ? 'w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#FFD700] hover:bg-yellow-300 text-[#0A1128] font-display font-bold uppercase text-xs sm:text-sm tracking-wider shadow-lg transition flex items-center justify-center gap-2 cursor-pointer'
+        : 'w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#00D2FF] hover:bg-sky-300 text-[#0A1128] font-display font-bold uppercase text-xs sm:text-sm tracking-wider shadow-lg transition flex items-center justify-center gap-2 cursor-pointer';
+    }
+
+    function triggerPassOverlay() {
+      if (state.ended) return;
+      state.paused = true;
+      els.pauseTag.classList.remove('hidden');
+      els.autocompleteList.classList.add('hidden');
+      els.playerSearch.blur();
+
+      const nextPlayer = state.activePlayer === 'scout' ? 'historien' : 'scout';
+      state.activePlayer = nextPlayer;
+      const toHist = nextPlayer === 'historien';
+
+      els.passIcon.textContent = toHist ? '🛡️' : '🎯';
+      els.passIcon.className = toHist
+        ? 'w-20 h-20 mx-auto rounded-3xl bg-[#FFD700]/15 border border-[#FFD700]/50 flex items-center justify-center text-4xl mb-4 shadow-lg glow-gold'
+        : 'w-20 h-20 mx-auto rounded-3xl bg-[#00D2FF]/15 border border-[#00D2FF]/50 flex items-center justify-center text-4xl mb-4 shadow-lg glow-cyan';
+      els.passTitle.textContent = toHist
+        ? "Passez le téléphone à l'Historien !"
+        : 'Passez le téléphone au Scout !';
+      els.passSubtitle.innerHTML = toHist
+        ? 'Ne regardez pas l’écran si vous êtes le <strong class="text-[#00D2FF]">Scout (Joueur A)</strong>. Appuyez ci-dessous quand l’Historien a le téléphone.'
+        : 'Ne regardez pas l’écran si vous êtes l’<strong class="text-[#FFD700]">Historien (Joueur B)</strong>. Appuyez ci-dessous quand le Scout a le téléphone.';
+      els.passTimeDisplay.textContent = formatTime(state.timeLeft);
+      els.readyPassBtn.className = toHist
+        ? 'mt-6 w-full py-3.5 sm:py-4 rounded-2xl bg-[#FFD700] hover:bg-yellow-300 text-[#0A1128] font-display font-bold uppercase tracking-wider text-sm shadow-xl transition cursor-pointer'
+        : 'mt-6 w-full py-3.5 sm:py-4 rounded-2xl bg-[#00D2FF] hover:bg-sky-300 text-[#0A1128] font-display font-bold uppercase tracking-wider text-sm shadow-xl transition cursor-pointer';
+
+      els.passOverlay.classList.remove('hidden');
+      els.passOverlay.classList.add('flex');
+      updateActivePlayerBar();
+      renderCards();
+    }
+
+    function resumeFromPassOverlay() {
+      els.passOverlay.classList.add('hidden');
+      els.passOverlay.classList.remove('flex');
+      state.paused = false;
+      els.pauseTag.classList.add('hidden');
+      if (state.started && !state.ended && !state.solved[state.selectedSlot]) els.playerSearch.focus();
+    }
+
+    // =========================================================================
+    // 8. CHARGEMENT DU DÉFI & RENDU DES 3 CARTES DE LA MAQUETTE
+    // =========================================================================
+    function loadChallenge(challengeObj, autoStart = false) {
+      clearInterval(state.timerInterval);
+      state.challengeNumber = challengeObj.number;
+      state.targets = challengeObj.targetIds.map(id => PLAYERS_DB.find(p => p.id === id) || PLAYERS_DB[0]);
+      state.solved = [false, false, false];
+      state.selectedSlot = 0;
+      state.activePlayer = 'scout';
+      state.paused = false;
+      state.timeLeft = GAME_DURATION;
+      state.errors = 0;
+      state.started = false;
+      state.ended = false;
+      state.history = [];
+
+      els.timerDisplay.textContent = formatTime(state.timeLeft);
+      els.timerDisplay.classList.remove('text-rose-400');
+      els.pauseTag.classList.add('hidden');
+      els.feedbackMessage.textContent = '';
+      els.playerSearch.value = '';
+      els.autocompleteList.classList.add('hidden');
+      els.historySection.classList.add('hidden');
+      els.historyList.innerHTML = '';
+      els.endModal.classList.add('hidden');
+      els.endModal.classList.remove('flex');
+      els.passOverlay.classList.add('hidden');
+      els.passOverlay.classList.remove('flex');
+      els.confettiCanvas.classList.add('hidden');
+
+      updateLivesUI();
+      updateModeUI();
+      renderCards();
+      updateSearchState();
+
+      if (autoStart) startGame();
+      else els.startOverlay.classList.remove('hidden');
+    }
+
+    function loadRandomChallenge() {
+      const picked = [...PLAYERS_DB].sort(() => Math.random() - 0.5).slice(0, 3);
+      loadChallenge({
+        number: String(Math.floor(Math.random() * 89) + 10),
+        targetIds: picked.map(p => p.id)
+      }, true);
+      showToast('Nouveau défi aléatoire généré !', '🎲');
+    }
+
+    function startGame() {
+      if (state.started) return;
+      AudioFX.init();
+      state.started = true;
+      state.paused = false;
+      els.startOverlay.classList.add('hidden');
+      updateSearchState();
+      els.playerSearch.focus();
+
+      state.timerInterval = setInterval(() => {
+        if (state.ended || state.paused) return;
+        state.timeLeft--;
+        els.timerDisplay.textContent = formatTime(state.timeLeft);
+        if (state.timeLeft <= 30) els.timerDisplay.classList.add('text-rose-400');
+        if (state.timeLeft <= 0) endGame(false);
+      }, 1000);
+    }
+
+    function updateLivesUI() {
+      const cards = els.livesContainer.children;
+      for (let i = 0; i < MAX_ERRORS; i++) {
+        cards[i].className = i < state.errors
+          ? 'w-3 rounded-sm bg-rose-500 transition-all rotate-6'
+          : 'w-3 rounded-sm bg-[#00FF87] transition-all';
+      }
+    }
+
+    function renderCards(justSolvedIdx = -1) {
+      els.slotsGrid.innerHTML = '';
+      const isDemo = state.mode === 'demo';
+      const isScoutView = !isDemo && state.activePlayer === 'scout';
+
+      state.targets.forEach((p, idx) => {
+        const isSolved = state.solved[idx];
+        const isSelected = state.selectedSlot === idx;
+        const animateNow = idx === justSolvedIdx;
+
+        const card = document.createElement('button');
+        card.type = 'button';
+
+        // 1) CARTE RÉVÉLÉE (JOUEUR SIGNÉ) — Neon Green #00FF87
+        if (isSolved) {
+          card.className = `relative flex flex-col justify-between rounded-2xl p-4 bg-[#0F1938] border-2 border-[#00FF87] glow-neon text-left transition-all cursor-pointer min-h-[290px] ${animateNow ? 'animate-pop-bounce' : ''}`;
+          card.innerHTML = `
+            ${animateNow ? '<span class="pointer-events-none absolute inset-0 rounded-2xl border-2 border-[#00FF87] animate-ripple"></span>' : ''}
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-mono font-bold uppercase tracking-widest text-[#00FF87]">Cible #${idx + 1}</span>
+              <span class="w-7 h-7 rounded-full bg-[#00FF87] text-[#0A1128] font-black text-sm flex items-center justify-center shadow">✓</span>
+            </div>
+
+            <div class="flex flex-col items-center text-center my-2">
+              <div class="w-16 h-16 rounded-full bg-gradient-to-br from-[#00FF87] to-[#00D2FF] text-[#0A1128] font-display text-2xl font-bold flex items-center justify-center shadow-lg mb-2.5">
+                ${p.initials}
+              </div>
+              <div class="font-display text-lg font-bold text-white uppercase leading-tight">${p.name}</div>
+              <div class="text-xs text-[#00D2FF] font-semibold mt-0.5">${p.position} • N°${p.number}</div>
+            </div>
+
+            <div class="space-y-1.5 text-[11px] bg-[#0A1128]/90 rounded-xl p-2.5 border border-white/10">
+              <div class="text-slate-200"><span class="text-[#00D2FF] font-bold">Nation :</span> ${p.nationality}</div>
+              <div class="text-slate-200"><span class="text-[#FFD700] font-bold">Clubs :</span> ${p.clubs}</div>
+              <div class="text-slate-400 font-mono text-[10px]">${p.era}</div>
+            </div>
+
+            <div class="mt-3 w-full py-1.5 rounded-xl bg-[#00FF87] text-[#0A1128] font-display font-bold text-xs uppercase tracking-widest text-center">
+              ✓ Signé
+            </div>
+          `;
+        }
+        // 2) VUE DÉMO : AFFICHE LES DEUX BLOCS D'INDICES
+        else if (isDemo) {
+          card.className = `relative flex flex-col justify-between rounded-2xl p-4 bg-[#0F1938] border-2 transition-all cursor-pointer text-left min-h-[290px] ${
+            isSelected ? 'border-[#00FF87] glow-neon scale-[1.02]' : 'border-white/20 hover:border-white/40'
+          }`;
+          card.innerHTML = `
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[10px] font-mono font-bold uppercase tracking-widest ${isSelected ? 'text-[#00FF87]' : 'text-slate-400'}">Cible #${idx + 1}</span>
+              <span class="text-xs font-display font-bold px-2 py-0.5 rounded bg-white/10 text-white">?</span>
+            </div>
+
+            <div class="space-y-2.5 flex-1">
+              <div class="rounded-xl p-2.5 bg-[#0A1128] border border-[#00D2FF]/40">
+                <div class="text-[9px] font-bold uppercase tracking-widest text-[#00D2FF] mb-1">🎯 Scout</div>
+                <div class="text-xs text-white font-semibold">${p.nationality}</div>
+                <div class="text-[11px] text-[#00D2FF] font-mono font-bold mt-0.5">Maillot N° ${p.number}</div>
+              </div>
+              <div class="rounded-xl p-2.5 bg-[#0A1128] border border-[#FFD700]/40">
+                <div class="text-[9px] font-bold uppercase tracking-widest text-[#FFD700] mb-1">🛡️ Historien</div>
+                <div class="text-xs text-white font-semibold leading-snug">${p.clubs}</div>
+                <div class="text-[10px] text-[#FFD700] font-mono mt-0.5">${p.era} • ${p.position}</div>
+              </div>
+            </div>
+
+            <div class="mt-3 w-full py-1.5 rounded-xl bg-white/5 border border-white/15 text-[11px] font-display font-bold uppercase tracking-widest text-center ${isSelected ? 'text-[#00FF87]' : 'text-slate-300'}">
+              ${isSelected ? 'Sélectionné' : 'Cliquer pour cibler'}
+            </div>
+          `;
+        }
+        // 3) VUE SCOUT (CARTE MYSTÈRE — Electric Cyan #00D2FF)
+        else if (isScoutView) {
+          card.className = `relative flex flex-col justify-between rounded-2xl p-4 bg-[#0F1938] border-2 transition-all cursor-pointer text-center min-h-[290px] ${
+            isSelected ? 'border-[#00D2FF] glow-cyan scale-[1.02]' : 'border-[#00D2FF]/45 hover:border-[#00D2FF]'
+          }`;
+          card.innerHTML = `
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-mono font-bold uppercase tracking-widest text-[#00D2FF]">Cible #${idx + 1}</span>
+              <span class="text-sm text-[#00D2FF]">◎</span>
+            </div>
+
+            <div class="flex flex-col items-center my-2">
+              <div class="w-16 h-16 rounded-full bg-[#00D2FF]/10 border-2 border-dashed border-[#00D2FF]/60 text-[#00D2FF] font-display text-3xl font-bold flex items-center justify-center mb-2">
+                ?
+              </div>
+              <div class="font-display text-xs uppercase tracking-[0.18em] text-[#00D2FF]">Carte Mystère</div>
+            </div>
+
+            <div class="rounded-xl p-3 bg-[#0A1128] border border-[#00D2FF]/35 text-left space-y-2">
+              <div>
+                <div class="text-[9px] font-bold uppercase tracking-wider text-slate-400">Nationalité</div>
+                <div class="text-sm font-bold text-white">${p.nationality}</div>
+              </div>
+              <div>
+                <div class="text-[9px] font-bold uppercase tracking-wider text-slate-400">Numéro de maillot</div>
+                <div class="text-sm font-mono font-bold text-[#00D2FF]">👕 N° ${p.number}</div>
+              </div>
+            </div>
+
+            <div class="mt-3 w-full py-1.5 rounded-xl bg-[#00D2FF]/15 text-[#00D2FF] font-display font-bold text-[11px] uppercase tracking-widest">
+              ${isSelected ? 'Cible active' : 'Scout • Sélectionner'}
+            </div>
+          `;
+        }
+        // 4) VUE HISTORIEN (CARTE HISTORIEN — Scout Gold #FFD700)
+        else {
+          card.className = `relative flex flex-col justify-between rounded-2xl p-4 bg-[#0F1938] border-2 transition-all cursor-pointer text-center min-h-[290px] ${
+            isSelected ? 'border-[#FFD700] glow-gold scale-[1.02]' : 'border-[#FFD700]/45 hover:border-[#FFD700]'
+          }`;
+          card.innerHTML = `
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-mono font-bold uppercase tracking-widest text-[#FFD700]">Cible #${idx + 1}</span>
+              <span class="text-sm">🛡️</span>
+            </div>
+
+            <div class="flex flex-col items-center my-2">
+              <div class="w-16 h-16 rounded-full bg-[#FFD700]/10 border-2 border-dashed border-[#FFD700]/60 text-[#FFD700] font-display text-3xl font-bold flex items-center justify-center mb-2">
+                ?
+              </div>
+              <div class="font-display text-xs uppercase tracking-[0.18em] text-[#FFD700]">Carte Historien</div>
+            </div>
+
+            <div class="rounded-xl p-3 bg-[#0A1128] border border-[#FFD700]/35 text-left space-y-2">
+              <div>
+                <div class="text-[9px] font-bold uppercase tracking-wider text-slate-400">Anciens clubs</div>
+                <div class="text-xs font-bold text-white leading-snug">${p.clubs}</div>
+              </div>
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="font-mono font-bold text-[#FFD700]">${p.era}</span>
+                <span class="text-slate-300 font-semibold">${p.position}</span>
+              </div>
+            </div>
+
+            <div class="mt-3 w-full py-1.5 rounded-xl bg-[#FFD700]/15 text-[#FFD700] font-display font-bold text-[11px] uppercase tracking-widest">
+              ${isSelected ? 'Cible active' : 'Historien • Sélectionner'}
+            </div>
+          `;
+        }
+
+        card.addEventListener('click', () => {
+          state.selectedSlot = idx;
+          renderCards();
+          updateSearchState();
+          if (state.started && !state.ended && !state.paused && !state.solved[idx]) els.playerSearch.focus();
+        });
+        els.slotsGrid.appendChild(card);
+      });
+    }
+
+    function updateSearchState() {
+      const disabled = !state.started || state.ended || state.solved[state.selectedSlot];
+      els.playerSearch.disabled = disabled;
+      els.submitGuessBtn.disabled = disabled;
+      els.searchTargetLabel.textContent = `Cible #${state.selectedSlot + 1}`;
+      els.playerSearch.placeholder = state.solved[state.selectedSlot]
+        ? 'Déjà signé ! Sélectionnez une autre cible.'
+        : 'Tapez un nom (ex: Mbappe, Juninho, Zidane...)';
+    }
+
+    // =========================================================================
+    // 9. AUTOCOMPLÉTION & VALIDATION
+    // =========================================================================
+    function renderAutocomplete(query) {
+      const norm = normalize(query);
+      if (!norm) {
+        els.autocompleteList.classList.add('hidden');
+        return;
+      }
+      const matches = PLAYERS_DB.filter(p => normalize(p.name).includes(norm)).slice(0, 7);
+      if (matches.length === 0) {
+        els.autocompleteList.innerHTML = `<li class="px-4 py-3 text-xs text-slate-400 italic">Aucun joueur trouvé</li>`;
+        els.autocompleteList.classList.remove('hidden');
+        return;
+      }
+      els.autocompleteList.innerHTML = matches.map(p => `
+        <li data-name="${p.name.replace(/"/g, '&quot;')}" class="px-4 py-2.5 text-sm text-white hover:bg-[#00FF87]/20 cursor-pointer flex items-center justify-between transition">
+          <span class="font-semibold">${p.name}</span>
+          <span class="text-xs font-mono text-slate-400">${p.era}</span>
+        </li>
+      `).join('');
+      els.autocompleteList.querySelectorAll('li[data-name]').forEach(li => {
+        li.addEventListener('click', () => {
+          els.playerSearch.value = li.dataset.name;
+          els.autocompleteList.classList.add('hidden');
+          submitGuess();
+        });
+      });
+      els.autocompleteList.classList.remove('hidden');
+    }
+
+    function submitGuess() {
+      if (!state.started || state.ended || state.paused || state.solved[state.selectedSlot]) return;
+      const raw = els.playerSearch.value.trim();
+      if (!raw) return;
+
+      const matched = PLAYERS_DB.find(p => normalize(p.name) === normalize(raw));
+      if (!matched) {
+        els.feedbackMessage.textContent = 'Sélectionnez un joueur valide dans la liste proposée.';
+        els.feedbackMessage.className = 'mt-2.5 text-sm font-medium text-[#FFD700]';
+        return;
+      }
+
+      els.autocompleteList.classList.add('hidden');
+      const currentSlot = state.selectedSlot;
+      const target = state.targets[currentSlot];
+
+      if (matched.id === target.id) {
+        state.solved[currentSlot] = true;
+        state.history.push({ slot: currentSlot + 1, name: matched.name, correct: true });
+        els.feedbackMessage.textContent = `✅ Bravo ! ${matched.name} a signé dans votre équipe !`;
+        els.feedbackMessage.className = 'mt-2.5 text-sm font-bold text-[#00FF87]';
+        els.playerSearch.value = '';
+
+        AudioFX.playFound();
+        triggerScreenFlash();
+        launchConfetti(false);
+
+        const nextEmpty = state.solved.findIndex(s => !s);
+        if (nextEmpty !== -1) state.selectedSlot = nextEmpty;
+
+        renderCards(currentSlot);
+        renderHistory();
+        updateSearchState();
+
+        if (state.solved.every(Boolean)) {
+          setTimeout(() => endGame(true), 450);
+        }
+      } else {
+        state.errors++;
+        state.timeLeft = Math.max(0, state.timeLeft - PENALTY_SECONDS);
+        state.history.push({ slot: currentSlot + 1, name: matched.name, correct: false });
+        els.timerDisplay.textContent = formatTime(state.timeLeft);
+
+        AudioFX.playError();
+
+        els.penaltyIndicator.classList.remove('hidden', 'animate-penalty');
+        void els.penaltyIndicator.offsetWidth;
+        els.penaltyIndicator.classList.add('animate-penalty');
+
+        els.searchSection.classList.remove('animate-shake');
+        void els.searchSection.offsetWidth;
+        els.searchSection.classList.add('animate-shake');
+
+        els.feedbackMessage.textContent = `❌ Mauvaise piste ! ${matched.name} n'est pas la Cible #${currentSlot + 1} (-${PENALTY_SECONDS}s).`;
+        els.feedbackMessage.className = 'mt-2.5 text-sm font-bold text-rose-400';
+        els.playerSearch.value = '';
+
+        updateLivesUI();
+        renderHistory();
+
+        if (state.errors >= MAX_ERRORS || state.timeLeft <= 0) {
+          endGame(false);
+        }
+      }
+    }
+
+    function renderHistory() {
+      if (state.history.length === 0) return;
+      els.historySection.classList.remove('hidden');
+      els.historyList.innerHTML = state.history.map(h => `
+        <span class="px-2.5 py-1 rounded-full text-xs font-semibold border ${
+          h.correct
+            ? 'bg-[#00FF87]/15 border-[#00FF87]/50 text-[#00FF87]'
+            : 'bg-rose-500/15 border-rose-500/40 text-rose-300 line-through'
+        }">
+          #${h.slot} ${h.name}
+        </span>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 10. FIN DE PARTIE (APOTHÉOSE) & PARTAGE EXACT
+    // =========================================================================
+    function generateShareText() {
+      const emojis = state.targets.map((_, idx) =>
+        state.history.some(h => h.slot === idx + 1 && h.correct) ? '🟩' : '🟥'
+      ).join('');
+      const foundCount = state.history.filter(h => h.correct).length;
+      const elapsed = formatTime(getElapsedTime());
+      return `Mercatix #${state.challengeNumber}\n⏱️ ${elapsed} | ${emojis} (${foundCount}/3 signés)`;
+    }
+
+    function endGame(victory) {
+      state.ended = true;
+      state.paused = false;
+      clearInterval(state.timerInterval);
+      els.pauseTag.classList.add('hidden');
+      updateSearchState();
+
+      const foundCount = state.solved.filter(Boolean).length;
+      const elapsed = formatTime(getElapsedTime());
+
+      els.modalBanner.classList.toggle('hidden', !victory);
+      els.modalEmoji.textContent = victory ? '🏆' : (state.timeLeft <= 0 ? '⏰' : '🟥');
+      els.modalEmoji.className = victory ? 'text-6xl mb-2 animate-trophy' : 'text-5xl mb-2';
+      els.modalTitle.textContent = victory ? 'Mercatix Validé !' : 'Mercatix Terminé';
+      els.modalSubtitle.textContent = victory
+        ? 'Apothéose ! Votre duo a signé les 3 joueurs.'
+        : state.timeLeft <= 0
+        ? 'Le temps additionnel est écoulé.'
+        : 'Trois cartons rouges ! La fenêtre des transferts est fermée.';
+
+      els.sharePreview.textContent = generateShareText();
+      els.modalFound.textContent = `${foundCount}/3`;
+      els.modalTime.textContent = elapsed;
+      els.modalErrors.textContent = `${state.errors}/${MAX_ERRORS}`;
+
+      els.modalPlayersList.innerHTML = state.targets.map((p, idx) => `
+        <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#0A1128] border ${
+          state.solved[idx] ? 'border-[#00FF87]/45' : 'border-rose-500/35'
+        }">
+          <div class="flex items-center gap-2.5">
+            <span class="text-sm">${state.solved[idx] ? '🟩' : '🟥'}</span>
+            <div>
+              <div class="text-sm font-bold text-white">${p.name}</div>
+              <div class="text-[11px] text-slate-400">${p.clubs} • ${p.era}</div>
+            </div>
+          </div>
+          <span class="text-[11px] font-mono font-bold text-slate-400">#${idx + 1}</span>
+        </div>
+      `).join('');
+
+      state.solved = [true, true, true];
+      renderCards();
+
+      els.endModal.classList.remove('hidden');
+      els.endModal.classList.add('flex');
+
+      if (victory) {
+        triggerScreenFlash();
+        AudioFX.playVictoryFanfare();
+        launchConfetti(true);
+      }
+    }
+
+    // =========================================================================
+    // 11. ÉCOUTEURS D'ÉVÉNEMENTS
+    // =========================================================================
+    els.muteBtn.addEventListener('click', () => {
+      AudioFX.muted = !AudioFX.muted;
+      els.muteBtn.textContent = AudioFX.muted ? '🔇' : '🔊';
+      showToast(AudioFX.muted ? 'Son coupé' : 'Son activé', AudioFX.muted ? '🔇' : '🔊');
+    });
+    els.modePassBtn.addEventListener('click', () => {
+      state.mode = 'passplay';
+      updateModeUI();
+      showToast('Mode Pass & Play activé', '🔒');
+    });
+    els.modeDemoBtn.addEventListener('click', () => {
+      state.mode = 'demo';
+      state.paused = false;
+      els.pauseTag.classList.add('hidden');
+      updateModeUI();
+      showToast('Mode Démo (tout voir) activé', '👑');
+    });
+    els.importJsonBtn.addEventListener('click', () => els.jsonFileInput.click());
+    els.jsonFileInput.addEventListener('change', e => {
+      handleJsonImport(e.target.files[0]);
+      e.target.value = '';
+    });
+    els.switchPlayerBtn.addEventListener('click', triggerPassOverlay);
+    els.readyPassBtn.addEventListener('click', resumeFromPassOverlay);
+    els.startBtn.addEventListener('click', startGame);
+    els.randomChallengeBtn.addEventListener('click', loadRandomChallenge);
+    els.replayRandomBtn.addEventListener('click', loadRandomChallenge);
+    els.submitGuessBtn.addEventListener('click', submitGuess);
+    els.playerSearch.addEventListener('input', e => renderAutocomplete(e.target.value));
+    els.playerSearch.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        submitGuess();
+      }
+    });
+    document.addEventListener('click', e => {
+      if (!els.playerSearch.contains(e.target) && !els.autocompleteList.contains(e.target)) {
+        els.autocompleteList.classList.add('hidden');
+      }
+    });
+    els.shareBtn.addEventListener('click', () => copyToClipboard(generateShareText()));
+
+    // Initialisation
+    loadChallenge(DAILY_CHALLENGE, false);
+  </script>
+</body>
+</html>
